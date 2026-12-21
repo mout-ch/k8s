@@ -1,0 +1,7 @@
+---
+apiVersion: v2
+name: music-assistant
+description: Music Assistant server (https://www.music-assistant.io), on theater-1
+
+type: application
+version: 0.1.0

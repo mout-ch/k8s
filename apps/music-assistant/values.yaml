@@ -1,0 +1,39 @@
+---
+# Music Assistant on theater-1. It runs on the host network: it finds the
+# players (Chromecast, AirPlay, Sonos, DLNA...) by mDNS on the LAN and streams
+# to them on ports it opens at random, so a Service cannot carry that traffic.
+# Web UI and API: http://192.168.1.130:8095 (theater-1 on the Magstatt LAN),
+# also what the Home Assistant "Music Assistant" integration connects to.
+# The admin account created at first start cannot be recovered: if it is lost,
+# delete auth.db from the data volume.
+
+image:
+  repository: ghcr.io/music-assistant/server
+  # Stable channel only: the docs forbid switching between stable and beta by
+  # changing the tag (the database is not compatible).
+  tag: "2.11.1"
+
+# critical, error, warning, info, debug
+logLevel: info
+
+persistence:
+  storageClass: local-path
+  size: 5Gi
+
+# Off: the UI is reachable on the LAN, and players need it over plain HTTP by
+# IP anyway. The UI always asks for a login, but for use away from home the
+# docs point to the built-in Remote Access (Settings), not to a reverse proxy.
+ingress:
+  enabled: false
+  domain: music-assistant.theater.kelbert.fr
+  className: traefik
+  clusterIssuer: letsencrypt-prod
+  middlewares: kube-system-redirect-https@kubernetescrd
+  tlsSecretName: music-assistant-theater-kelbert-fr-tls
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    memory: 1Gi

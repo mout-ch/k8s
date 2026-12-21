@@ -1,0 +1,14 @@
+---
+# Web UI and API only, for the ingress and in-cluster clients. Players reach
+# the server directly on the host network.
+apiVersion: v1
+kind: Service
+metadata:
+  name: music-assistant
+spec:
+  ports:
+  - name: http
+    port: 8095
+    targetPort: http
+  selector:
+    app: music-assistant
