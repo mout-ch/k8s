@@ -11,7 +11,7 @@ image:
   repository: ghcr.io/music-assistant/server
   # Stable channel only: the docs forbid switching between stable and beta by
   # changing the tag (the database is not compatible).
-  tag: "2.11.1"
+  tag: "2.11.3"
 
 # critical, error, warning, info, debug
 logLevel: info

@@ -4,9 +4,10 @@
 
 image:
   repository: registry.gitlab.com/kelbert-web-services/comptoir
-  # v1.2.0 migrates the database (0007, 0008): v1.0.2 (d260474e) no longer
-  # starts on it, going back means restoring a pg_dump taken before.
-  tag: v1.2.0
+  # Each release migrates the database at startup and the previous one no
+  # longer runs on it: take a pg_dump before changing this, going back means
+  # restoring it. v1.3.0: migrations 0009-0013.
+  tag: v1.3.0
 
 domain: kgb.kelbert.fr
 
