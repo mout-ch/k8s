@@ -4,7 +4,14 @@ kind: Deployment
 metadata:
   name: comptoir
 spec:
+  # Live updates (kiosk, phones) are kept in the memory of one process: never
+  # run two pods, not even during an upgrade.
   replicas: 1
+  strategy:
+    type: Recreate
+    # Removes the rollingUpdate defaults left on the live object, which the
+    # API refuses next to Recreate.
+    rollingUpdate: null
   selector:
     matchLabels:
       app: comptoir
