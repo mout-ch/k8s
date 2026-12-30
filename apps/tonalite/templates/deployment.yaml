@@ -1,0 +1,87 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tonalite
+spec:
+  # Two pods can't listen on port 69 of the host at the same time: stop the
+  # old one before starting the new one.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: tonalite
+  template:
+    metadata:
+      labels:
+        app: tonalite
+    spec:
+      # TFTP answers from an ephemeral port, not from 69: the NAT of a Service
+      # or a hostPort breaks the transfers.
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      # DHCP option 150 points to this node.
+      nodeSelector:
+        kubernetes.io/hostname: theater-1.magstatt.infra.mout.ch
+      imagePullSecrets:
+        - name: tonalite-registry
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: tonalite
+        image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+        args: [serve, --tftp-bind, {{ .Values.tftpBind | quote }}]
+        env:
+          # Builds the directory URL (http://<ip>:6970/directory.xml) in the
+          # phones' config: without it, the phones have no directory.
+          - name: HOST_IP
+            valueFrom:
+              fieldRef:
+                fieldPath: status.hostIP
+          {{- with .Values.extraEnv }}
+          {{- toYaml . | nindent 10 }}
+          {{- end }}
+        envFrom:
+          - secretRef:
+              name: tonalite-sip
+        ports:
+        - name: tftp
+          containerPort: 69
+          protocol: UDP
+        - name: http
+          containerPort: 6970
+          protocol: TCP
+        readinessProbe:
+          httpGet:
+            path: /healthz
+            port: http
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: http
+          periodSeconds: 30
+        securityContext:
+          # Port 69 is privileged and the scratch image has no file
+          # capabilities: root, with that one capability only.
+          runAsUser: 0
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: [ALL]
+            add: [NET_BIND_SERVICE]
+        {{- with .Values.resources }}
+        resources:
+          {{- toYaml . | nindent 10 }}
+        {{- end }}
+        volumeMounts:
+        # A directory, never a subPath: Kubernetes never updates a subPath
+        # mount, and tonalite would not see the changes.
+        - name: config
+          mountPath: /config
+          readOnly: true
+      volumes:
+      - name: config
+        configMap:
+          name: tonalite-config

@@ -1,0 +1,7 @@
+---
+apiVersion: v2
+name: tonalite
+description: Provisioning of the Cisco IP phones (TFTP and HTTP), on theater-1
+
+type: application
+version: 0.1.0

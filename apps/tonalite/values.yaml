@@ -1,0 +1,41 @@
+---
+# tonalite serves the config and firmwares of the Cisco phones. They find it
+# through DHCP option 150, which points to theater-1 (192.168.1.130): the pod
+# runs on the host network of that node.
+
+image:
+  # Private registry: the image holds proprietary Cisco firmwares, never make
+  # it public.
+  repository: registry.gitlab.com/mout.ch/tonalite
+  # An immutable tag (short commit sha or git tag), never latest: Argo CD would
+  # see no change and not redeploy.
+  tag: "16591728"
+
+# Address the TFTP server listens on. The node also has wg0 and cilium
+# addresses: binding to the one in DHCP option 150 makes the answers leave
+# from the address the phones contacted.
+tftpBind: 192.168.1.130:69
+
+# Vault paths, read by the vault-secrets-operator. It only re-reads Vault when
+# a VaultSecret changes: after changing a value in Vault, change
+# templates/secrets.yaml too (e.g. a comment), then restart the pod, since
+# environment variables are only read at startup:
+#   kubectl -n telecom rollout restart deployment tonalite
+vault:
+  # SIP_SECRET_5010, _6010, _5011, _6011, _5012, _6012, _5013, _6013, _5015:
+  # pjsip auth passwords of the extensions in FreePBX. tonalite refuses to
+  # start if one is missing, empty or a placeholder (xxx, changeme, TODO).
+  sip: apps/tonalite/sip
+  # "host" (registry.gitlab.com), "username", "password": GitLab deploy token
+  # of mout.ch/tonalite with the read_registry scope.
+  registry: apps/tonalite/registry
+
+# Extra environment variables, e.g. [{name: RUST_LOG, value: debug}].
+extraEnv: []
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 32Mi
+  limits:
+    memory: 128Mi

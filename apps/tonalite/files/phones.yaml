@@ -1,0 +1,98 @@
+# Configuration des téléphones Cisco (firmware SIP « enterprise », fichiers SEP<MAC>.cnf.xml).
+#
+# Les secrets SIP ne sont jamais écrits ici : `secret: { env: NOM }` les lit dans la
+# variable d'environnement NOM. Une variable absente, vide ou bouche-trou (xxx, changeme,
+# TODO) empêche le démarrage.
+#
+# Mettez les numéros entre guillemets : ce sont des chaînes, pas des nombres.
+
+server: 192.168.1.102        # FreePBX (processNodeName)
+intercom_target: "6000"      # numéro appelé quand on décroche la ligne interphone sans composer
+
+defaults:
+  media_ports: [16384, 32766]
+
+# Annuaire du bouton Contacts (7841) / Répertoires (7962G).
+# Servi en HTTP, relu par le téléphone à chaque ouverture : pas besoin de le redémarrer.
+directory:
+  title: Magstatt
+  prompt: Choisir un contact
+  include_phones: true       # ajoute chaque téléphone ci-dessous (nom affiché + extension)
+  http_port: 6970            # URL déduite de HOST_IP ; ou forcer avec  url: http://...
+  contacts:                  # en plus des téléphones ; 32 contacts au total au maximum
+    - { name: Pierre - Mobile, number: "5007" }
+    - { name: RetroPhone, number: "5008" }
+    - { name: Cinema, number: "5014" }
+    - { name: Interphone, number: "6000" }
+
+# Particularités de chaque modèle
+models:
+  7962G:
+    buttons: 6
+    intercom_button: 6
+    speeddial_buttons: [3, 4, 5]
+    load: SIP42.9-4-2-1S       # firmware à pousser (servi depuis firmware/7962G/)
+    softkeys: softkeys.xml
+    single_auth: false
+  7841:
+    buttons: 4
+    intercom_button: 2
+    speeddial_buttons: [3, 4]
+    load: ""                   # vide : garde son firmware (12.1(1))
+    softkeys: ""               # softkeys.xml bloquait le démarrage du 7841
+    # Le 7841 s'authentifie avec l'identifiant de la ligne 1 sur toutes ses lignes.
+    # Côté Asterisk, l'extension interphone doit l'accepter :
+    #   /etc/asterisk/pjsip.endpoint_custom_post.conf ->  [6015](+)  auth=5015-auth
+    single_auth: true
+
+phones:
+  - label: Cuisine
+    mac: C4143C96149E
+    model: 7962G
+    line:     { ext: "5010", secret: { env: SIP_SECRET_5010 } }
+    intercom: { ext: "6010", secret: { env: SIP_SECRET_6010 }, autoanswer: true }
+    media_ports: [10000, 20000]
+    speeddials:
+      - { label: Magstatt - Pierre, number: "5011" }
+      - { label: Magstatt - Louis, number: "5013" }
+      - { label: Magstatt - Marie, number: "5012" }
+
+  - label: Pierre
+    mac: C4143C9682CA
+    model: 7962G
+    line:     { ext: "5011", secret: { env: SIP_SECRET_5011 } }
+    intercom: { ext: "6011", secret: { env: SIP_SECRET_6011 }, autoanswer: false }
+    media_ports: [10000, 20000]
+    speeddials:
+      - { label: Magstatt - Cuisine, number: "5010" }
+      - { label: Magstatt - Marie, number: "5012" }
+      - { label: Magstatt - Louis, number: "5013" }
+
+  - label: Marie
+    mac: BC16F517F4CF
+    model: 7962G
+    line:     { ext: "5012", secret: { env: SIP_SECRET_5012 } }
+    intercom: { ext: "6012", secret: { env: SIP_SECRET_6012 }, autoanswer: true }
+    speeddials:
+      - { label: Magstatt - Cuisine, number: "5010" }
+      - { label: Magstatt - Pierre, number: "5011" }
+      - { label: Magstatt - Louis, number: "5013" }
+
+  - label: Louis
+    mac: 00215554F01D
+    model: 7962G
+    line:     { ext: "5013", secret: { env: SIP_SECRET_5013 } }
+    intercom: { ext: "6013", secret: { env: SIP_SECRET_6013 }, autoanswer: true }
+    speeddials:
+      - { label: Magstatt - Cuisine, number: "5010" }
+      - { label: Magstatt - Pierre, number: "5011" }
+      - { label: Magstatt - Marie, number: "5012" }
+
+  - label: Bar
+    mac: 00562B629E12
+    model: 7841
+    line:     { ext: "5015", secret: { env: SIP_SECRET_5015 } }
+    intercom: { ext: "6015", autoanswer: true }   # single_auth : identifiant et secret de 5015
+    speeddials:
+      - { label: Pierre, number: "5007" }
+      - { label: Interphone, number: "6000" }

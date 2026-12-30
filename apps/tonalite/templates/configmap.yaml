@@ -1,0 +1,11 @@
+---
+# Mounted as a directory: tonalite watches it and reloads phones.yaml on its
+# own ("configuration rechargée"), and keeps the old one if the new one is
+# invalid. A phone only reads its config again when it restarts.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: tonalite-config
+data:
+  phones.yaml: |
+    {{- .Files.Get "files/phones.yaml" | nindent 4 }}
