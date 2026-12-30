@@ -7,7 +7,7 @@ image:
   # Each release migrates the database at startup and the previous one no
   # longer runs on it: take a pg_dump before changing this, going back means
   # restoring it. v1.3.0: migrations 0009-0013, v1.4.0: 0014-0017.
-  tag: v1.4.4
+  tag: v1.4.5
 
 domain: kgb.kelbert.fr
 
